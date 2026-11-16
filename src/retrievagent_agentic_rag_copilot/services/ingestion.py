@@ -13,7 +13,7 @@ def load_file(path: Path) -> list[Document]:
     if suffix == ".pdf":
         return PyPDFLoader(str(path)).load()
     if suffix in {".txt", ".md"}:
-        return TextLoader(str(path))
+        return TextLoader(str(path)).load()
     if suffix == ".docx":
         doc = DocxDocument(str(path))
         text = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
