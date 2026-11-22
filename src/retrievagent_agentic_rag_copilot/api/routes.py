@@ -6,7 +6,7 @@ from src.retrievagent_agentic_rag_copilot.rag.workflow import ask
 from src.retrievagent_agentic_rag_copilot.rag.vectorstore import add_documents
 from src.retrievagent_agentic_rag_copilot.services.ingestion import (
     load_file,
-    chunk_documents,
+    chunk_document,
     SUPPORTED,
 )
 from src.retrievagent_agentic_rag_copilot.services.audit import write_audit
@@ -56,7 +56,7 @@ async def ingest(file: UploadFile = File(...), x_admin_key: str = Header(default
     dest = upload_dir / Path(file.filename).name
     dest.write_bytes(await file.read())
     docs = load_file(dest)
-    chunks = chunk_documents(docs)
+    chunks = chunk_document(docs)
     ids = add_documents(chunks)
     return {
         "message": "Document indexed",

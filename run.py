@@ -1,12 +1,19 @@
-from src.retrievagent_agentic_rag_copilot.services.ingestion import (
-    load_file,
-    chunk_document,
-)
-from pathlib import Path
-from src.retrievagent_agentic_rag_copilot.rag.vectorstore import add_documents
+"""Start the RetrievAgent app.
 
-docs = load_file(Path("data/sample_kb/company_it_handbook.md"))
+Run this file to start the web app and the API on one server:
 
-chunks = chunk_document(docs)
+    python run.py
+"""
 
-add_documents(chunks)
+import uvicorn
+
+HOST = "127.0.0.1"
+PORT = 8000
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "src.retrievagent_agentic_rag_copilot.main:app",
+        host=HOST,
+        port=PORT,
+        reload=True,
+    )
