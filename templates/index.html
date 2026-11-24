@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Agentic RAG copilot for company IT support." />
+    <title>{{ app_name }}</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+
+<body>
+    <div class="shell">
+        <aside class="sidebar">
+            <div>
+                <!-- <div class="brand-badge">FDE Project</div> -->
+                <h1>IT Support<br />Agentic RAG</h1>
+                <p class="muted">Private company knowledge first. External web only when evidence is weak.</p>
+            </div>
+
+            <div class="workflow-card">
+                <h3>LangGraph workflow</h3>
+                <ol class="flow-list">
+                    <li class="flow-step">Route question</li>
+                    <li class="flow-step">Retrieve private KB</li>
+                    <li class="flow-step">Grade evidence</li>
+                    <li class="flow-step">Web fallback if weak</li>
+                    <li class="flow-step">Rewrite and retry</li>
+                    <li class="flow-step">Grounded answer</li>
+                </ol>
+            </div>
+
+            <button id="openUpload" class="secondary-btn" type="button">+ Add company document</button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="status">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>Enterprise Knowledge Copilot</span>
+                </div>
+                <div class="topbar-right">
+                    <span class="pill">Agentic RAG</span>
+                    <button id="openUploadTop" class="secondary-btn mobile-only" type="button">+ Add document</button>
+                </div>
+            </header>
+
+            <section id="chat" class="chat-area" aria-live="polite" aria-label="Chat messages">
+                <div class="message assistant">
+                    <div class="avatar" aria-hidden="true">AI</div>
+                    <div class="bubble">
+                        <strong>How can I help with IT support?</strong>
+                        <p>Ask about VPN, passwords, MFA, laptops, software access, or email. The agent checks the
+                            company knowledge base first and uses the web only when the evidence is weak.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="composer-wrap">
+                <div class="examples" aria-label="Example questions">
+                    <button class="example" type="button">How do I connect to the company VPN?</button>
+                    <button class="example" type="button">What is our password reset policy?</button>
+                    <button class="example" type="button">What is the latest Microsoft Teams outage guidance?</button>
+                </div>
+                <form id="chatForm" class="composer">
+                    <label class="sr-only" for="question">Your question</label>
+                    <textarea id="question" rows="1" placeholder="Ask an IT support question..." maxlength="3000"
+                        autocomplete="off" required></textarea>
+                    <button type="submit" class="send-btn" id="sendBtn">Ask agent</button>
+                </form>
+                <p class="hint">Enter to send, Shift + Enter for a new line.</p>
+            </section>
+        </main>
+
+        <aside class="trace-panel">
+            <h2>Agent trace</h2>
+            <p class="muted">Watch the LangGraph decisions for each request.</p>
+            <div id="trace" class="trace-list" aria-live="polite" aria-label="Agent trace">
+                <div class="empty">No request yet.</div>
+            </div>
+            <div class="source-box">
+                <span>Final source</span>
+                <strong id="sourceUsed">None</strong>
+            </div>
+        </aside>
+    </div>
+
+    <div id="uploadModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h2 id="uploadTitle">Ingest company document</h2>
+                <button id="closeUpload" type="button" aria-label="Close">×</button>
+            </div>
+            <p class="muted">Upload a PDF, TXT, Markdown, or DOCX file. The file is chunked, embedded, and indexed
+                into Pinecone.</p>
+            <label class="field-label" for="adminKey">Admin API key</label>
+            <input id="adminKey" type="password" placeholder="Admin API key" autocomplete="off" />
+            <label class="field-label" for="fileInput">Document</label>
+            <input id="fileInput" type="file" accept=".pdf,.txt,.md,.docx" />
+            <button id="uploadBtn" class="send-btn full" type="button">Index document</button>
+            <div id="uploadStatus" class="upload-status" aria-live="polite"></div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
