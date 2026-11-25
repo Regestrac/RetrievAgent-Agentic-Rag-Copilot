@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,13 +12,24 @@ from src.retrievagent_agentic_rag_copilot.services.audit import init_db
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Prepare the audit table and its folder when the app starts."""
+    """Prepare the audit table and its folder when the app starts.
+
+    It also logs the active chat provider and model, so you can see which
+    service answers the chat messages.
+    """
     Path(settings.audit_db_path).parent.mkdir(parents=True, exist_ok=True)
     init_db()
+    model = (
+        settings.openrouter_model
+        if settings.llm_provider.lower() == "openrouter"
+        else settings.openai_model
+    )
+    logger.warning("Chat provider: %s | model: %s", settings.llm_provider, model)
     yield
 
 
