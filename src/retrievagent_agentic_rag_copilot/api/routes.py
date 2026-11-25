@@ -21,7 +21,18 @@ class ChatRequest(BaseModel):
 
 @router.get("/health")
 def health():
-    return {"status": "ok", "service": settings.app_name}
+    """Report that the API is up, and which chat provider and model it uses."""
+    model = (
+        settings.openrouter_model
+        if settings.llm_provider.lower() == "openrouter"
+        else settings.openai_model
+    )
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "llm_provider": settings.llm_provider,
+        "llm_model": model,
+    }
 
 
 @router.post("/chat")

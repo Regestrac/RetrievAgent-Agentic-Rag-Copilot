@@ -2,12 +2,20 @@ from functools import lru_cache
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BASE_DIR = Path(__file__).resolve().parents[2]
+BASE_DIR = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
     app_name: str = "RetrievAgent - Agentic RAG Copilot"
     app_env: str = "development"
+    llm_provider: str = "openrouter"
+    openrouter_api_key: str = ""
+    openrouter_model: str = "meta/muse-ember-1.1:free"
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    embedding_provider: str = "openrouter"
+    embedding_size: str = "small"
+    openrouter_embedding_model: str = "nvidia/nemotron-3.5-embed-1b:free"
+    openrouter_embedding_model_large: str = "nvidia/nemotron-3.5-embed-8b:free"
     openai_api_key: str = ""
     tavily_api_key: str = ""
     pinecone_api_key: str = ""
