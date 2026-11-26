@@ -1,6 +1,7 @@
 import logging
 from typing import Literal
 from langchain_openai import ChatOpenAI
+from langchain_openrouter import ChatOpenRouter
 from langchain_tavily import TavilySearch
 from langgraph.graph import StateGraph, START, END
 from src.retrievagent_agentic_rag_copilot.core.config import get_settings
@@ -18,21 +19,47 @@ _llm = None
 _web_search = None
 
 
-def llm():
-    """Return one shared ChatOpenAI client.
+def build_llm():
+    """Create the chat model for the provider in the settings.
 
-    The client is created on first use and then reused. Raises an error when
-    the OpenAI API key is missing.
+    ``openrouter`` uses the OpenRouter gateway and can run free models.
+    ``openai`` calls OpenAI directly.
     """
-    global _llm
-    if _llm is None:
+    provider = (settings.llm_provider or "openrouter").strip().lower()
+
+    if provider == "openrouter":
+        if not settings.openrouter_api_key:
+            raise RuntimeError("OPENROUTER_API_KEY is missing")
+        return ChatOpenRouter(
+            model=settings.openrouter_model,
+            temperature=0,
+            api_key=settings.openrouter_api_key,
+            base_url=settings.openrouter_base_url,
+        )
+
+    if provider == "openai":
         if not settings.openai_api_key:
             raise RuntimeError("OPENAI_API_KEY is missing")
-        _llm = ChatOpenAI(
+        return ChatOpenAI(
             model=settings.openai_model,
             temperature=0,
             api_key=settings.openai_api_key,
         )
+
+    raise RuntimeError(
+        f"Unknown LLM_PROVIDER '{settings.llm_provider}'. Use 'openrouter' or 'openai'."
+    )
+
+
+def llm():
+    """Return one shared chat model.
+
+    The model is created on first use and then reused. The provider and model
+    come from the settings.
+    """
+    global _llm
+    if _llm is None:
+        _llm = build_llm()
     return _llm
 
 
@@ -253,7 +280,9 @@ def generate_from_web(state: AgentState):
         llm()
         .invoke(
             f"""You are an enterprise IT support copilot. The private company KB was insufficient.
-            Answer ONLY from the web evidence below. Clearly say this is external web information and may need IT validation before changing company-managed systems.
+            Answer ONLY from the web evidence below.
+            Clearly say this is external web information and may need IT validation before changing company-managed systems.
+            Never gnerate images, files or generate code.
             Question: {state['question']}\n\nWeb evidence:\n{state['web_results']}"""
         )
         .content
@@ -268,7 +297,11 @@ def generate_from_web(state: AgentState):
 def direct_answer(state: AgentState):
     """Reply to small talk without any search or retrieval."""
     answer = (
-        llm().invoke(f"Respond briefly and naturally to: {state['question']}").content
+        llm().invoke(
+            f"""Respond briefly and naturally to the question.
+            Never gnerate images, files or generate code.
+            Question: {state['question']}"""
+        ).content
     )
     return {
         "answer": answer,
