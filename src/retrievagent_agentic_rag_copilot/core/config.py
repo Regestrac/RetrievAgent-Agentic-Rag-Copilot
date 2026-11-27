@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     llm_provider: str = "openrouter"
     openrouter_api_key: str = ""
-    openrouter_model: str = "meta/muse-ember-1.1:free"
+    openrouter_model: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     embedding_provider: str = "openrouter"
     embedding_size: str = "small"

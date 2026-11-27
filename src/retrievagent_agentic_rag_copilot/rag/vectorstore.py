@@ -23,49 +23,6 @@ EMBEDDING_DIMENSIONS = {
 }
 
 
-class OpenRouterEmbeddings(Embeddings):
-    """Embedding client for the OpenRouter API.
-
-    OpenRouter serves an OpenAI-compatible embeddings endpoint, so this uses
-    the OpenAI SDK with the OpenRouter base URL and batches the input texts.
-    """
-
-    def __init__(
-        self,
-        api_key: str,
-        model: str,
-        base_url: str | None = None,
-        batch_size: int = 64,
-    ) -> None:
-        if not api_key:
-            raise RuntimeError("OPENROUTER_API_KEY is missing")
-        self.model = model
-        self.batch_size = batch_size
-        self.client = OpenAI(
-            api_key=api_key,
-            base_url=base_url or settings.openrouter_base_url,
-        )
-
-    def _embed(self, texts: list[str]) -> list[list[float]]:
-        """Send the texts in batches and return one vector for each text."""
-        cleaned = [t.replace("\n", " ") or " " for t in texts]
-        vectors: list[list[float]] = []
-        for start in range(0, len(cleaned), self.batch_size):
-            batch = cleaned[start : start + self.batch_size]
-            response = self.client.embeddings.create(model=self.model, input=batch)
-            rows = sorted(response.data, key=lambda d: d.index)
-            vectors.extend(row.embedding for row in rows)
-        return vectors
-
-    def embed_documents(self, texts: Iterable[str]) -> list[list[float]]:
-        """Embed a list of documents."""
-        return self._embed(list(texts))
-
-    def embed_query(self, text: str) -> list[float]:
-        """Embed one search query."""
-        return self._embed([text])[0]
-
-
 def get_embedding_model_name() -> str:
     """Return the embedding model for the configured provider.
 
@@ -107,11 +64,57 @@ def get_embedding_dimension(model_name: str | None = None) -> int:
     )
 
 
+class OpenRouterEmbeddings(Embeddings):
+    """Embedding client for the OpenRouter API.
+
+    OpenRouter serves an OpenAI-compatible embeddings endpoint, so this uses
+    the OpenAI SDK with the OpenRouter base URL and batches the input texts.
+    """
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        base_url: str | None = None,
+        batch_size: int = 64,
+    ) -> None:
+        if not api_key:
+            raise RuntimeError("OPENROUTER_API_KEY is missing")
+        self.model = model
+        self.batch_size = batch_size
+        self.client = OpenAI(
+            api_key=api_key,
+            base_url=base_url or settings.openrouter_base_url,
+        )
+
+    def _embed(self, texts: list[str]) -> list[list[float]]:
+        """Send the texts in batches and return one vector for each text."""
+        cleaned = [t.replace("\n", " ") or " " for t in texts]
+        vectors: list[list[float]] = []
+        for start in range(0, len(cleaned), self.batch_size):
+            batch = cleaned[start : start + self.batch_size]
+            dimentions = get_embedding_dimension()
+            response = self.client.embeddings.create(
+                model=self.model, input=batch, dimensions=dimentions
+            )
+            rows = sorted(response.data, key=lambda d: d.index)
+            vectors.extend(row.embedding for row in rows)
+        return vectors
+
+    def embed_documents(self, texts: Iterable[str]) -> list[list[float]]:
+        """Embed a list of documents."""
+        return self._embed(list(texts))
+
+    def embed_query(self, text: str) -> list[float]:
+        """Embed one search query."""
+        return self._embed([text])[0]
+
+
 def get_embeddings():
     """Return one shared embedding client for the configured provider."""
     global _embeddings
     if _embeddings is None:
-        provider = (settings.embedding_provider or "openai").strip().lower()
+        provider = (settings.embedding_provider or "openrouter").strip().lower()
         name = get_embedding_model_name()
 
         if provider == "openrouter":
