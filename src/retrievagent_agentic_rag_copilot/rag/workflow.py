@@ -246,7 +246,7 @@ def generate_from_kb(state: AgentState):
     answer = (
         llm()
         .invoke(
-            f"""You are an enterprise IT support copilot. Answer ONLY from the private company KB below.
+            f"""You are RetrievAgent, an IT Support Copilot. Answer ONLY from the private company KB below.
             Be concise, actionable, and safe. If steps are present, present them clearly.
             Do not invent policy details. Mention that the answer is based on the company's private knowledge base.
             Question: {state['question']}\n\nPrivate KB:\n{context}"""
@@ -279,10 +279,10 @@ def generate_from_web(state: AgentState):
     answer = (
         llm()
         .invoke(
-            f"""You are an enterprise IT support copilot. The private company KB was insufficient.
+            f"""You are RetrievAgent, an IT Support Copilot. The private company KB was insufficient.
             Answer ONLY from the web evidence below.
             Clearly say this is external web information and may need IT validation before changing company-managed systems.
-            Never gnerate images, files or generate code.
+            Never gnerate images, files or code.
             Question: {state['question']}\n\nWeb evidence:\n{state['web_results']}"""
         )
         .content
@@ -298,8 +298,9 @@ def direct_answer(state: AgentState):
     """Reply to small talk without any search or retrieval."""
     answer = (
         llm().invoke(
-            f"""Respond briefly and naturally to the question.
-            Never gnerate images, files or generate code.
+            f"""You are RetrievAgent, an IT Support Copilot.
+            Respond briefly and naturally to the question.
+            Never generate images, files or code.
             Question: {state['question']}"""
         ).content
     )
