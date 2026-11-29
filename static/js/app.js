@@ -134,6 +134,18 @@ function openModal() {
 }
 
 // The top bar has a second button that shows on small screens.
+// Small screens: show the trace panel as an overlay drawer.
+const shell = document.querySelector('.shell');
+const toggleTrace = document.getElementById('toggleTrace');
+toggleTrace.addEventListener('click', () => {
+    const open = shell.classList.toggle('trace-open');
+    toggleTrace.setAttribute('aria-expanded', String(open));
+});
+document.getElementById('closeTrace').addEventListener('click', () => {
+    shell.classList.remove('trace-open');
+    toggleTrace.setAttribute('aria-expanded', 'false');
+});
+
 document.getElementById('openUpload').addEventListener('click', openModal);
 document.getElementById('openUploadTop').addEventListener('click', openModal);
 document.getElementById('closeUpload').addEventListener('click', () => modal.classList.add('hidden'));

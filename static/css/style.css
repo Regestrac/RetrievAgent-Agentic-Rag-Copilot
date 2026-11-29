@@ -32,6 +32,7 @@ body {
     background: var(--bg);
     color: var(--text);
     -webkit-font-smoothing: antialiased;
+    overflow: hidden;
 }
 
 h1,
@@ -53,9 +54,12 @@ h3 {
 }
 
 .shell {
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr) 320px;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
 }
 
 .sidebar,
@@ -72,12 +76,28 @@ h3 {
     flex-direction: column;
     justify-content: space-between;
     gap: 28px;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .trace-panel {
     border-width: 0 0 0 1px;
     padding: 26px 22px;
+    min-height: 0;
     overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.trace-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.trace-close {
+    display: none;
 }
 
 .brand-badge {
@@ -176,6 +196,9 @@ h3 {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
     background: radial-gradient(circle at top, #141b26 0, var(--bg) 44%);
 }
 
@@ -200,9 +223,16 @@ h3 {
     min-width: 0;
 }
 
+.status span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .status-dot {
     width: 8px;
     height: 8px;
+    flex: 0 0 auto;
     background: #65d69a;
     border-radius: 50%;
     box-shadow: 0 0 0 4px rgba(101, 214, 154, .12);
@@ -229,19 +259,23 @@ h3 {
 }
 
 .chat-area {
-    flex: 1;
+    flex: 1 1 auto;
+    min-height: 0;
     padding: 32px max(24px, 6%);
     overflow-y: auto;
+    overscroll-behavior: contain;
     scroll-behavior: smooth;
 }
 
 .chat-area::-webkit-scrollbar,
-.trace-panel::-webkit-scrollbar {
+.trace-panel::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar {
     width: 10px;
 }
 
 .chat-area::-webkit-scrollbar-thumb,
-.trace-panel::-webkit-scrollbar-thumb {
+.trace-panel::-webkit-scrollbar-thumb,
+.sidebar::-webkit-scrollbar-thumb {
     background: #26303d;
     border-radius: 999px;
     border: 3px solid transparent;
@@ -464,6 +498,7 @@ h3 {
     cursor: pointer;
     white-space: nowrap;
     transition: filter .15s ease;
+    align-self: center;
 }
 
 .send-btn:hover {
@@ -523,7 +558,7 @@ h3 {
 }
 
 .source-box {
-    margin-top: 20px;
+    margin-top: auto;
     border: 1px solid #2a3648;
     border-radius: 12px;
     padding: 14px;
@@ -644,16 +679,38 @@ h3 {
 
 @media(max-width:760px) {
     .shell {
-        display: block;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
     }
 
     .trace-panel {
         display: none;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(340px, 88vw);
+        z-index: 15;
+        border-width: 0 0 0 1px;
+        box-shadow: -18px 0 40px rgba(0, 0, 0, .45);
+    }
+
+    .shell.trace-open .trace-panel {
+        display: flex;
+    }
+
+    .trace-close {
+        display: inline-block;
+        padding: 7px 10px;
     }
 
     .topbar {
         height: 60px;
         padding: 0 15px;
+    }
+
+    .topbar-right {
+        flex: 0 0 auto;
     }
 
     .pill {
@@ -669,17 +726,70 @@ h3 {
     }
 
     .examples {
-        flex-wrap: nowrap;
-        overflow-x: auto;
         padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
     }
 
     .example {
         flex: 0 0 auto;
     }
 
+    .composer textarea {
+        font-size: 16px;
+    }
+
     .send-btn {
         padding: 12px 14px;
+    }
+}
+
+@media(max-width:420px) {
+    .topbar-right {
+        gap: 6px;
+    }
+
+    .topbar-right .secondary-btn {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .message {
+        gap: 8px;
+    }
+
+    .bubble {
+        padding: 12px 13px;
+    }
+
+    .composer {
+        padding: 6px;
+        gap: 6px;
+    }
+
+    .hint {
+        display: none;
+    }
+
+    .composer textarea {
+        height: fit-content;
+        min-height: fit-content;
+        max-height: fit-content;
+    }
+}
+
+@media(max-height:560px) {
+    .examples {
+        display: none;
+    }
+
+    .sidebar {
+        padding: 18px 20px;
+        gap: 16px;
+    }
+
+    .chat-area {
+        padding-top: 18px;
+        padding-bottom: 18px;
     }
 }
 

@@ -41,6 +41,7 @@
                 </div>
                 <div class="topbar-right">
                     <span class="pill">Agentic RAG</span>
+                    <button id="toggleTrace" class="secondary-btn mobile-only" type="button" aria-controls="tracePanel" aria-expanded="false">Trace</button>
                     <button id="openUploadTop" class="secondary-btn mobile-only" type="button">+ Add document</button>
                 </div>
             </header>
@@ -58,6 +59,7 @@
 
             <section class="composer-wrap">
                 <div class="examples" aria-label="Example questions">
+                    <button class="example" type="button">Who are you?</button>
                     <button class="example" type="button">How do I connect to the company VPN?</button>
                     <button class="example" type="button">What is our password reset policy?</button>
                     <button class="example" type="button">What is the latest Microsoft Teams outage guidance?</button>
@@ -72,8 +74,11 @@
             </section>
         </main>
 
-        <aside class="trace-panel">
-            <h2>Agent trace</h2>
+        <aside class="trace-panel" id="tracePanel">
+            <div class="trace-head">
+                <h2>Agent trace</h2>
+                <button id="closeTrace" class="secondary-btn trace-close" type="button">Close</button>
+            </div>
             <p class="muted">Watch the LangGraph decisions for each request.</p>
             <div id="trace" class="trace-list" aria-live="polite" aria-label="Agent trace">
                 <div class="empty">No request yet.</div>
