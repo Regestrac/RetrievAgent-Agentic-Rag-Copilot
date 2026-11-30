@@ -8,9 +8,7 @@ the answer comes from outside sources.
 ![Python](https://img.shields.io/badge/python-3.15%2B-blue)
 ![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-green)
 
-![Chat answer screenshot](docs/screenshots/chat-answer.png)
-
-> Placeholder: replace this image with a screenshot of the chat answer.
+<img src="docs/screenshots/chat-screen.png" alt="Chat screen" width="75%" />
 
 ## Table of contents
 
@@ -44,7 +42,10 @@ the answer was made. Every question is also saved to an audit table.
 - **LangGraph** – runs the agent steps and the conditional branches.
 - **LangChain** – loads, splits, and embeds documents.
 - **Pinecone** – stores and searches the vectors.
-- **OpenAI** – creates the embeddings and writes the answers.
+- **OpenRouter** – writes the answers by default, using the free model set in
+  `OPENROUTER_MODEL` (for example `nvidia/nemotron-3.5-lightning:free`).
+- **OpenAI** – writes the answers and makes the embeddings when a provider
+  is set to `openai`.
 - **Tavily** – searches the web as a fallback.
 - **FastAPI** – serves the API.
 - **SQLite** – keeps the audit log.
@@ -56,7 +57,7 @@ The diagram goes from top to bottom. If your viewer draws it small, zoom the
 preview. On GitHub, open the image to see it at full size.
 
 ```mermaid
-%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"nodeSpacing": 60, "rankSpacing": 60}}}%%
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"nodeSpacing": 30, "rankSpacing": 30}}}%%
 flowchart TD
     U([User question])
     U --> API[FastAPI routes]
@@ -101,7 +102,7 @@ flowchart TD
 ## Agent flow
 
 ```mermaid
-%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"nodeSpacing": 60, "rankSpacing": 60}}}%%
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"nodeSpacing": 40, "rankSpacing": 40}}}%%
 flowchart TD
     START([START]) --> ROUTE[route_question]
 
@@ -144,7 +145,12 @@ flowchart TD
 │   └── sample_kb/          # Sample company documents
 ├── docs/
 │   └── screenshots/        # Images for this README
+├── static/
+│   ├── css/style.css       # Styles for the chat page
+│   └── js/app.js           # Browser code for chat and upload
+├── templates/index.html    # Chat page
 ├── src/retrievagent_agentic_rag_copilot/
+│   ├── main.py             # FastAPI app entry point
 │   ├── api/routes.py       # FastAPI router
 │   ├── core/config.py      # Settings from .env
 │   ├── core/loggin.py      # Logging setup
@@ -155,12 +161,21 @@ flowchart TD
 │       ├── audit.py        # SQLite audit log
 │       └── ingestion.py    # File loading and chunking
 ├── ingest_sample_kb.py     # Load all sample files into Pinecone
-├── run.py                  # Small ingest test script
+├── delete_ingested_sample_kb.py  # Delete the Pinecone index and its vectors
+├── run.py                  # Starts the app
 ├── pyproject.toml
+├── requirements.txt
 └── README.md
 ```
 
 ## What is done so far
+
+### Web UI
+
+- The chat page in `templates/index.html` uses `static/css/style.css` and
+  `static/js/app.js`.
+- It shows the answer, the source badge, citations, and the live agent trace.
+- The upload dialog indexes a document through `/api/ingest` with the admin key.
 
 ### Settings and logging
 
@@ -203,7 +218,9 @@ flowchart TD
 - `data/sample_kb/` has an IT handbook and a service desk runbook.
 - `ingest_sample_kb.py` loads every sample file, splits it, and sends it to
   Pinecone.
-- `run.py` ingests one file and prints nothing. It is a quick test script.
+- `delete_ingested_sample_kb.py` deletes the whole Pinecone index and its
+  vectors. It asks for confirmation unless you pass `--yes`.
+- `run.py` starts the web app and the API. See [How to run](#how-to-run).
 
 ## API reference
 
@@ -214,7 +231,12 @@ Base path: `/api`
 Checks that the service is up.
 
 ```json
-{ "status": "ok", "service": "RetrievAgent - Agentic RAG Copilot" }
+{
+  "status": "ok",
+  "service": "RetrievAgent - Agentic RAG Copilot",
+  "llm_provider": "openrouter",
+  "llm_model": "nvidia/nemotron-3.5-lightning:free"
+}
 ```
 
 ### `POST /api/chat`
@@ -271,11 +293,18 @@ All settings live in `.env`. Copy `.env.example` to `.env` and set the values.
 
 | Variable             | Default                              | What it does                     |
 | -------------------- | ------------------------------------ | -------------------------------- |
-| `OPENAI_API_KEY`     | –                                    | Key for OpenAI. Required.        |
+| `LLM_PROVIDER`       | `openrouter`                         | Chat provider: `openrouter` or `openai`. |
+| `OPENROUTER_API_KEY` | –                                    | Key for OpenRouter. Required when a provider is `openrouter`. |
+| `OPENROUTER_MODEL`   | –                                    | OpenRouter model for the answers. Required when the chat provider is `openrouter`, e.g. `nvidia/nemotron-3.5-lightning:free`. |
+| `EMBEDDING_PROVIDER` | `openrouter`                         | Embedding provider: `openrouter` or `openai`. |
+| `EMBEDDING_SIZE`     | `small`                              | With OpenRouter: `small` or `large` model. |
+| `OPENROUTER_EMBEDDING_MODEL` | `nvidia/nemotron-3.5-embed-1b:free` | Small embedding model. Makes 1536 numbers per vector. |
+| `OPENROUTER_EMBEDDING_MODEL_LARGE` | `nvidia/nemotron-3.5-embed-8b:free` | Large embedding model. Makes 3072 numbers per vector. |
+| `OPENAI_API_KEY`     | –                                    | Key for OpenAI. Required only when a provider is `openai`. |
 | `TAVILY_API_KEY`     | –                                    | Key for web search. Required.    |
 | `PINECONE_API_KEY`   | –                                    | Key for Pinecone. Required.      |
-| `OPENAI_MODEL`       | `gpt-4o-mini`                        | Chat model for answers.          |
-| `EMBEDDING_MODEL`    | `text-embedding-3-small`             | Model that makes the vectors.    |
+| `OPENAI_MODEL`       | `gpt-4o-mini`                        | Chat model when the chat provider is `openai`. |
+| `EMBEDDING_MODEL`    | `text-embedding-3-small`             | Embedding model when the embedding provider is `openai`. |
 | `PINECONE_INDEX_NAME`| `fde-it-support-rag`                 | Name of the Pinecone index.      |
 | `PINECONE_NAMESPACE` | `company-it-kb`                      | Namespace inside the index.      |
 | `TOP_K`              | `4`                                  | How many chunks to retrieve.     |
@@ -300,7 +329,21 @@ uv sync
 cp .env.example .env
 ```
 
-Open `.env` and fill in the three required keys.
+Open `.env` and fill in the keys.
+
+**Chat model.** By default the app talks to OpenRouter. Set `OPENROUTER_MODEL`
+to a free model, for example `nvidia/nemotron-3.5-lightning:free`. Get a key
+from <https://openrouter.ai/keys> and set `OPENROUTER_API_KEY`. To use OpenAI
+for chat instead, set `LLM_PROVIDER=openai`.
+
+**Embeddings.** By default the embeddings also use OpenRouter, with the free
+model `nvidia/nemotron-3.5-embed-1b:free`. The same key works. To use the
+larger model, set `EMBEDDING_SIZE=large`.
+
+A vector size cannot change inside one Pinecone index. The app deletes the
+old index and makes a new one when the size is different, so run
+`python ingest_sample_kb.py` again after you change the model. Ingest builds
+the index at 1536 (small) or 3072 (large) numbers per vector.
 
 ### 3. Load the sample knowledge base
 
@@ -321,48 +364,49 @@ print(result["source_used"])
 print(result["trace"])
 ```
 
-### 5. Start the API (not ready yet)
-
-The router is ready, but there is no app file yet, so the API cannot start.
-After the app file is added, the command will be:
+### 5. Start the app
 
 ```bash
-uvicorn src.retrievagent_agentic_rag_copilot.main:app --reload
+python run.py
 ```
+
+Open `http://127.0.0.1:8000` in a browser. The page loads the chat UI from
+`templates/index.html` and the files from `static/`. The API is at `/api`.
+`run.py` starts the server with auto-reload, so it restarts when you save a
+file. Stop it with Ctrl+C.
 
 ## Screenshots
 
-Replace each placeholder file with a real image. Keep the same file names so
-this README works without edits.
+### Chat screen
 
-### Chat answer with private KB source
+<img src="docs/screenshots/chat-screen.png" alt="Chat screen" width="75%" />
 
-![Chat answer](docs/screenshots/chat-answer.png)
+The landing page with example questions, the LangGraph workflow card, and the
+agent trace panel.
 
-> Placeholder: POST `/api/chat` with a question that the KB can answer.
+### Private KB answer
 
-### Chat answer with web fallback
+<img src="docs/screenshots/private-kb-response.png" alt="Private KB answer" width="75%" />
 
-![Web fallback answer](docs/screenshots/web-fallback.png)
+A VPN question answered from the private company knowledge base. The trace
+shows retrieval, the KB grade, and the final source.
 
-> Placeholder: POST `/api/chat` with a question the KB cannot answer.
+### Web search fallback
 
-### Ingest a document
+<img src="docs/screenshots/web-search-response.png" alt="Web search answer" width="75%" />
 
-![Ingest document](docs/screenshots/ingest.png)
+The KB evidence was weak, so the agent searched the web with Tavily. The
+answer is marked as external and the trace shows the fallback and web grade.
 
-> Placeholder: POST `/api/ingest` with a file and the admin key.
+### Direct answer
 
-### Audit table
+<img src="docs/screenshots/direct-response.png" alt="Direct answer" width="75%" />
 
-![Audit table](docs/screenshots/audit-table.png)
-
-> Placeholder: the `query_audit` table in a SQLite viewer.
+Small talk such as "Who are you?" skips retrieval and gets a direct reply.
 
 ## Not done yet
 
-- No FastAPI app file, so the API does not start yet.
-- The chat API has no web page.
 - No tests.
-- `api/routes.py` imports `chunk_documents`, but `services/ingestion.py`
-  defines `chunk_document`. The import fails until the names match.
+- The chat route has no authentication. Only ingest is protected by
+  `ADMIN_API_KEY`.
+- The audit table has no viewer page. Open `data/audit.db` with a SQLite tool.
